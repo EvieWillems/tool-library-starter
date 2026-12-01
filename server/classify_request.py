@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from llm import send_message
+from llm_errors import MalformedReplyError
 
 load_dotenv()
 
@@ -20,7 +21,7 @@ class Classification(BaseModel):
 def validate_response(response):
     print(", ----->>>> Hello from print!")
     response_json = json.loads(response)
-    Classification.model_validate(response)
+    Classification.model_validate(response_json)
     return response_json
 
 
@@ -32,24 +33,38 @@ SCHEMA_PROMPT ="""You are the Tool Lending Library automated assistant. Your job
     "urgency":"low|medium|high",
     "next_action":"approve_loan|schedule_pickup|escalate_to_staff|send_info_packet|no_action_needed"
     }
-    The return JSON MUST NOT contain escape characters, i.e.: backslashes
     """
 
 
 async def classify_request(request):
-    response = await asyncio.wait_for(send_message(
+    messages = [{'role':'user','content':request}]
+    first = await asyncio.wait_for(send_message(
         system=SCHEMA_PROMPT,
-        messages=[{'role':'user','content':request}],
-        temperature=0.1,
+        messages=messages,
+        temperature=0,
         top_p=0.1
-    ),timeout=10)
+    ),timeout=5)
     try:
-        print("========got here============")
-        response_content = response['content'].strip()
+        response_content = first['content'].strip()
+        validated_response = validate_response(response_content)
+        return validated_response
+    except json.JSONDecodeError:
+        # One retry, showing the model what went wrong.
+        second = await asyncio.wait_for(send_message(
+            system=SCHEMA_PROMPT,
+            messages=[
+                *messages,
+                {"role": "assistant", "content": first["content"]},
+                {"role": "user", "content": "That was not valid JSON. Reply again with ONLY the JSON object."},
+            ],
+            temperature=0,
+            top_p=0.1,
+        ),timeout=5)
+        response_content = second['content'].strip()
         validated_response = validate_response(response_content)
         return validated_response
     except Exception as err:
-        print(err)
+        raise MalformedReplyError(err)
 
         
 requests = [
@@ -65,10 +80,8 @@ requests = [
 
 
 async def main():
-    print('========== MAIN has been invoked ==========')
     for request in requests:
         try:
-            print('========== first try block ==========')
             print(await classify_request(request), "<-", request)
         except Exception as err:
             print(f"FAILED ({type(err).__name__}): {err} <- {request}")
