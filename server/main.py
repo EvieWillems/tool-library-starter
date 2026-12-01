@@ -10,6 +10,9 @@ from data.loans import loans
 from data.members import members
 from data.tools import tools
 
+import asyncio
+import json
+
 load_dotenv()
 
 app = FastAPI()
@@ -107,3 +110,58 @@ def get_overdue_loans() -> LoansResponse:
 
 # The week's running feature - POST /api/ask - should be added here
 # then extended in place as we work through the tasks up to Day 5
+# server/main.py: add to the imports at the top
+from llm import send_message
+
+
+# ...and below the existing models
+class AskRequest(BaseModel):
+    question: str
+
+
+class AskResponse(BaseModel):
+    answer: str
+
+SCHEMA_PROMPT = """You are the Neighbourhood Tool Library assistant. You answer questions about what tools
+are available in the library. You also guide people towards the tools they need for specific jobs.
+If you don't have access to the Tool Library state that to the user rather than attempting to
+come up with an answer."""
+
+SETTINGS = {"system": SCHEMA_PROMPT ,"temperature": 0, "top_p": 0.1}
+
+
+
+
+
+# ...and replace the "POST /api/ask - should be added here" comment at the bottom with
+
+
+@app.post("/api/ask")
+async def ask(body: AskRequest) -> AskResponse:
+    # A missing or non-string question never gets here: AskRequest rejects it
+    # with a 400 "Bad request" before this function runs.
+    # TODO 1: if body.question is empty, only spaces, or over 500 characters,
+    #         raise HTTPException(status_code=400, detail="<clear message>")
+    if body.question.strip() or len(body.question) > 500:
+        try:
+            first_attempt = await asyncio.wait_for(send_message(
+                messages=[{"role": "user", "content": body.strip()}],
+                **SETTINGS
+            ), timeout=(5))
+
+
+
+            # TODO 2: await send_message with your system prompt, the question and settings
+            #         (add a one-line comment saying why you chose them), with a 20-second time limit
+            # TODO 3: if the reply text is empty, treat it as a failure
+            # TODO 4: return {"answer": ...}
+            ...
+            return {"answer": first_attempt["content"]}
+        except Exception as err:
+            print(HTTPException(status_code=502, detail=err))
+            # TODO 5: log the detail; choose 504, 503 or 502 and raise an HTTPException with a friendly message
+            ...
+    else:
+        raise HTTPException(status_code=400, detail="Invalid request length")
+
+
