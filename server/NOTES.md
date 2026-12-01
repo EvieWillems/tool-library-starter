@@ -131,3 +131,66 @@ run 3: The Lending Edge
 Although our results were consistent in both runs, we're aware that lowering the temperature causes the llm to favour more probable tokens, weighting them more heavily. A lower top-p reduces variation because it creates a cutoff that eliminates the lower probability tokens.
 
 An llm can consistently give answers that don't match what a human would judge to be correct because it has no capability for semantic interpretation/judgement.
+
+
+### Task 4
+turn 1 | messages: 2 | estimated input tokens: 930
+  assistant: Power tool loan periods vary by item, ranging from 3 to 7 days.
+
+turn 2 | messages: 5 | estimated input tokens: 1838
+  assistant: Hand tools have loan periods of either 7 or 14 days, depending on the item.
+
+turn 3 | messages: 8 | estimated input tokens: 2756
+  assistant: Yes, we have a wheelbarrow, leaf blower, and rototiller available in the garden category.
+
+turn 4 | messages: 11 | estimated input tokens: 3678
+  assistant: There are 18 tools in the catalogue.
+
+turn 5 | messages: 14 | estimated input tokens: 4586
+
+Stopped: Context budget exceeded: about 4586 tokens (budget 4000)
+
+
++908 tokens with each turn
+
+
+With catalogue_message removed:
+  assistant: Power tools have a loan period of 7 days.
+
+turn 2 | messages: 3 | estimated input tokens: 55
+  assistant: Hand tools have a loan period of 14 days.
+
+turn 3 | messages: 5 | estimated input tokens: 76
+  assistant: Yes, we have garden tools such as shovels, rakes, and pruning shears.
+
+turn 4 | messages: 7 | estimated input tokens: 105
+  assistant: There are 12 tools in the catalogue.
+
+turn 5 | messages: 9 | estimated input tokens: 124
+  assistant: Yes, the angle grinder is available.
+
+turn 6 | messages: 11 | estimated input tokens: 140
+  assistant: The rototiller is currently checked out.
+
+Conversation finished.
+
+With CATALOGUE_JSON in the system prompt:
+turn 1 | messages: 1 | estimated input tokens: 933
+  assistant: Power tool loan periods vary: Cordless Drills and Extendable Ladders are 7 days; Circular Saws, Hedge Trimmers, and Paint Sprayers are 5 days; Pressure Washers, Angle Grinders, and Tile Saws are 3 days.
+
+turn 2 | messages: 3 | estimated input tokens: 987
+  assistant: Hand tools generally have a 14-day loan period, except for the Staple Gun which is 7 days.
+
+turn 3 | messages: 5 | estimated input tokens: 1021
+  assistant: Yes, we have a Wheelbarrow, Leaf Blower, and Rototiller in the garden category.
+
+turn 4 | messages: 7 | estimated input tokens: 1052
+  assistant: There are 18 tools in the catalogue.
+
+turn 5 | messages: 9 | estimated input tokens: 1071
+  assistant: Yes, the Angle Grinder is available.
+
+turn 6 | messages: 11 | estimated input tokens: 1087
+  assistant: No, the Rototiller is not available right now.
+
+Conversation finished.
