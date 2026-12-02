@@ -42,8 +42,25 @@ def build_store():
 
 # print(tool_to_text(tools[0]))
 
-dig = embed("something to dig up my vegetable patch")
-fourteen = embed(tool_to_text(tools[14]))
-rototiller = embed("rototiller")
+# dig = embed("something to dig up my vegetable patch")
+# fourteen = embed(tool_to_text(tools[14]))
+# rototiller = embed("rototiller")
 
-print(cosine_similarity(fourteen, rototiller))
+# print(cosine_similarity(fourteen, rototiller))
+
+store = build_store()
+
+def sort_by_cosine_similarity(tool_entry):
+    return tool_entry[1]
+
+def retrieve(question, k=3):
+    embedded_question = embed(question)
+    comparisons = enumerate([cosine_similarity(embedded_question,tool['embedding']) for tool in store])
+    comparisons = sorted(comparisons,key=sort_by_cosine_similarity,reverse=True)
+    return [[tools[entry[0]],entry[1]] for entry in comparisons[-k:]]
+
+
+retrieved_list = retrieve('what can clean my car?',k=18)
+
+for entry in retrieved_list:
+    print([entry[0]['name'],entry[1]])
