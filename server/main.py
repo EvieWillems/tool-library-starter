@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from llm_errors import MalformedReplyError, to_http_error
 
 from data.loans import loans
 from data.members import members
@@ -138,30 +139,21 @@ SETTINGS = {"system": SCHEMA_PROMPT ,"temperature": 0, "top_p": 0.1}
 
 @app.post("/api/ask")
 async def ask(body: AskRequest) -> AskResponse:
-    # A missing or non-string question never gets here: AskRequest rejects it
-    # with a 400 "Bad request" before this function runs.
-    # TODO 1: if body.question is empty, only spaces, or over 500 characters,
-    #         raise HTTPException(status_code=400, detail="<clear message>")
-    # if body.question.strip() or len(body.question) > 500:
+    if not (body.question.strip() and len(body.question.strip()) < 500):
+        raise HTTPException(status_code=400, detail="Invalid request length")
+    
     try:
         first_attempt = await asyncio.wait_for(send_message(
             messages=[{"role": "user", "content": body.question.strip()}],
             **SETTINGS
         ), timeout=5)
 
-
-
-        # TODO 2: await send_message with your system prompt, the question and settings
-        #         (add a one-line comment saying why you chose them), with a 20-second time limit
-        # TODO 3: if the reply text is empty, treat it as a failure
-        # TODO 4: return {"answer": ...}
+        if first_attempt["content"] == "":
+            raise MalformedReplyError("The model returned an empty reply.")
+            
 
         return {"answer": first_attempt["content"]}
     except Exception as err:
-        print(HTTPException(status_code=502, detail=err))
-        # TODO 5: log the detail; choose 504, 503 or 502 and raise an HTTPException with a friendly message
-
-    # else:
-    #     raise HTTPException(status_code=400, detail="Invalid request length")
-
-
+        print("POST /api/ask failed:", type(err).__name__, err)
+        status, message = to_http_error(err)
+        raise HTTPException(status_code=status, detail=message)
