@@ -7,6 +7,14 @@
 5: Id hate to lose my grinder, that would be a wrench, Id like to borrow one, you know the drill.
 6: What is the average air speed velocity of an unladen swallow?
 
+## Chunks/Store
+1: "name", "description"
+2: length of tools list
+3: "name", "description"
+4: "name", "description", "loan_period_days", "available"
+5: "name", "description", "available"
+6: n/a
+
 ## Good answers:
 
 1: States one drill in library, whether it's available

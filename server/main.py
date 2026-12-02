@@ -14,9 +14,21 @@ from data.tools import tools
 import asyncio
 import json
 
+from contextlib import asynccontextmanager
+from retrieval import build_store
+
 load_dotenv()
 
-app = FastAPI()
+store = []
+
+@asynccontextmanager
+async def lifespan(app):
+    global store
+    store = build_store()
+    print(len(store))
+    yield
+
+app = FastAPI(lifespan=lifespan)
 
 
 class Tool(BaseModel):
