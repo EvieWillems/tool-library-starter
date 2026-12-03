@@ -13,6 +13,7 @@ from data.tools import tools
 
 import asyncio
 import json
+import os
 
 from contextlib import asynccontextmanager
 from retrieval import build_store, retrieve
@@ -204,16 +205,21 @@ async def ask(body: AskRequest) -> Response:
     async def rest():
         try:
             yield first
-            
+
+            BREAK_STREAM_AFTER = int(os.getenv("BREAK_STREAM_AFTER") or 0)
+            stream_count = 0
             async for token in tokens:
                 # TODO 3: the BREAK_STREAM_AFTER test hook
+                stream_count += 1
+                if stream_count == BREAK_STREAM_AFTER:
+                    raise HTTPException
                 yield token
         except asyncio.CancelledError:
             # TODO 4: log that the browser went away
             raise
         except Exception as err:
-            # TODO 5: log the detail, and end the stream with STREAM_ERROR
-            ...
+            print("POST /api/ask failed:", type(err).__name__, err)
+            yield "Error"
         finally:
             await tokens.aclose()
 
