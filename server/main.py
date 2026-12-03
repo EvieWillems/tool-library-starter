@@ -3,7 +3,7 @@ from datetime import date
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 from llm_errors import MalformedReplyError, to_http_error
 
@@ -124,7 +124,7 @@ def get_overdue_loans() -> LoansResponse:
 # The week's running feature - POST /api/ask - should be added here
 # then extended in place as we work through the tasks up to Day 5
 # server/main.py: add to the imports at the top
-from llm import send_message
+from llm import send_message, stream_message
 
 
 # ...and below the existing models
@@ -152,27 +152,69 @@ def build_system_prompt(request):
 # ...and replace the "POST /api/ask - should be added here" comment at the bottom with
 
 
+# @app.post("/api/ask")
+# async def ask(body: AskRequest) -> AskResponse:
+#     if not (body.question.strip() and len(body.question.strip()) < 500):
+#         raise HTTPException(status_code=400, detail="Invalid request length")
+    
+#     try:
+#         request = body.question.strip()
+#         system_prompt = build_system_prompt(request)
+
+#         first_attempt = await asyncio.wait_for(send_message(
+#             messages=[{"role": "user", "content": body.question.strip()}],
+#             system=system_prompt,
+#             **SETTINGS
+#         ), timeout=5)
+
+#         if first_attempt["content"] == "":
+#             raise MalformedReplyError("The model returned an empty reply.")
+            
+
+#         return {"answer": first_attempt["content"]}
+#     except Exception as err:
+#         print("POST /api/ask failed:", type(err).__name__, err)
+#         status, message = to_http_error(err)
+#         raise HTTPException(status_code=status, detail=message)
+
+
 @app.post("/api/ask")
-async def ask(body: AskRequest) -> AskResponse:
+async def ask(body: AskRequest) -> Response:
     if not (body.question.strip() and len(body.question.strip()) < 500):
         raise HTTPException(status_code=400, detail="Invalid request length")
-    
+
     try:
         request = body.question.strip()
         system_prompt = build_system_prompt(request)
 
-        first_attempt = await asyncio.wait_for(send_message(
-            messages=[{"role": "user", "content": body.question.strip()}],
-            system=system_prompt,
-            **SETTINGS
-        ), timeout=5)
+        messages=[{"role": "user", "content": body.question.strip()}]
 
-        if first_attempt["content"] == "":
+        tokens = stream_message(system=system_prompt, messages=messages, temperature=0.2, top_p=0.9)
+        try:
+            first = await anext(tokens)
+        except StopAsyncIteration:
             raise MalformedReplyError("The model returned an empty reply.")
-            
 
-        return {"answer": first_attempt["content"]}
     except Exception as err:
         print("POST /api/ask failed:", type(err).__name__, err)
         status, message = to_http_error(err)
         raise HTTPException(status_code=status, detail=message)
+
+    # From here on the 200 has gone out with the first piece.
+    async def rest():
+        try:
+            yield first
+            
+            async for token in tokens:
+                # TODO 3: the BREAK_STREAM_AFTER test hook
+                yield token
+        except asyncio.CancelledError:
+            # TODO 4: log that the browser went away
+            raise
+        except Exception as err:
+            # TODO 5: log the detail, and end the stream with STREAM_ERROR
+            ...
+        finally:
+            await tokens.aclose()
+
+    return StreamingResponse(rest(), media_type="text/plain")
