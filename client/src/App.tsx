@@ -10,13 +10,18 @@ function App() {
   const [inputState, setInputState] = useState<string>('');
   const [messageListState, setMessageListState] = useState<Message[]>([])
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setMessageListState([...messageListState,{role:'user',message:inputState}]);
-    const response = await apiPost<QuestionResponse>('/api/ask', inputState)
+    setMessageListState((currentMessageList)=>[...currentMessageList,{role:'user',message:inputState}]);
+    getResponse(inputState);
     setInputState("");
-    if response {
-      
+  }
+
+  async function getResponse(question:string) {
+    const response = await apiPost<QuestionResponse>('/api/ask', {question:question})
+    if (response) {
+      const answer = response.answer;
+      setMessageListState((currentMessageList)=>[...currentMessageList,{role:'agent',message:answer}]);
     }
   }
 
