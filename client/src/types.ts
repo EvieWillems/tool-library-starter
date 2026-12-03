@@ -34,6 +34,10 @@ export interface ToolResponse {
   tool: Tool;
 }
 
+export interface QuestionResponse {
+  answer: string;
+}
+
 export interface MembersResponse {
   members: Member[];
 }
@@ -46,3 +50,12 @@ export interface LoansResponse {
 export interface ApiErrorBody {
   detail: string;
 }
+
+export interface Message {
+  role: "agent" | "user";
+  message: string;
+}
+
+export type MessageStatus =
+    | {status: 'loading'}
+    | {status: 'success'; results: string}
