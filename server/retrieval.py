@@ -56,11 +56,11 @@ def sort_by_cosine_similarity(tool_entry):
 def retrieve(question, k=3):
     embedded_question = embed(question)
     comparisons = enumerate([cosine_similarity(embedded_question,tool['embedding']) for tool in store])
-    comparisons = sorted(comparisons,key=sort_by_cosine_similarity,reverse=True)
-    return [[tools[entry[0]],entry[1]] for entry in comparisons[-k:]]
+    comparisons = sorted(comparisons,key=sort_by_cosine_similarity)
+    return [[store[entry[0]],entry[1]] for entry in comparisons[-k:]]
 
 
-retrieved_list = retrieve('what can clean my car?',k=18)
+# retrieved_list = retrieve('what can clean my car?',k=18)
 
-for entry in retrieved_list:
-    print([entry[0]['name'],entry[1]])
+# for entry in retrieved_list:
+#     print([entry[0]['tool']['name'],entry[1]])

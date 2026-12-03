@@ -15,7 +15,7 @@ import asyncio
 import json
 
 from contextlib import asynccontextmanager
-from retrieval import build_store
+from retrieval import build_store, retrieve
 
 load_dotenv()
 
@@ -137,13 +137,16 @@ class AskResponse(BaseModel):
 
 SCHEMA_PROMPT = """You are the Neighbourhood Tool Library assistant. You answer questions about what tools
 are available in the library. You also guide people towards the tools they need for specific jobs.
-If an answer requsts information about the Tool Library, and you don't have access to the library,
-tell that to the user rather than attempting to come up with an answer."""
+Do not return information directly from the tool database. Reply in a conversational tone.
+Let the user know about the following items if their function or availability is relevant:"""
 
-SETTINGS = {"system": SCHEMA_PROMPT ,"temperature": 0, "top_p": 0.1}
+SETTINGS = {"temperature": 0, "top_p": 0.1}
 
 
-
+def build_system_prompt(request):
+    system_prompt = SCHEMA_PROMPT+'\n'+'\n'.join([r[0]['text'] for r in retrieve(request)])
+    print(system_prompt)
+    return system_prompt
 
 
 # ...and replace the "POST /api/ask - should be added here" comment at the bottom with
@@ -155,8 +158,12 @@ async def ask(body: AskRequest) -> AskResponse:
         raise HTTPException(status_code=400, detail="Invalid request length")
     
     try:
+        request = body.question.strip()
+        system_prompt = build_system_prompt(request)
+
         first_attempt = await asyncio.wait_for(send_message(
             messages=[{"role": "user", "content": body.question.strip()}],
+            system=system_prompt,
             **SETTINGS
         ), timeout=5)
 
