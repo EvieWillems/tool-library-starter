@@ -12,7 +12,7 @@ def lookup_tool(id):
         if tool['id'] == id:
             due_back = None
             for l in loans:
-                if l['tool_id'] == id: due_back = l['return_date']
+                if l['tool_id'] == id: due_back = l['returned_date']
             return {
                 'id':id,'name':tool['name'],
                 'available':tool['available'],

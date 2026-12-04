@@ -118,6 +118,7 @@ def _parse_line(line: str):
     return (choices[0].get("delta") or {}).get("content") or None
 
 
+
 async def stream_message(
     *,
     system: str = "",
@@ -126,6 +127,7 @@ async def stream_message(
     top_p: float = 1,
     max_tokens: int = 500,
 ) -> AsyncIterator[str]:
+    print(messages)
     """Yields the reply a piece at a time.
 
     Stopping early (breaking out of the loop, the generator being closed, or

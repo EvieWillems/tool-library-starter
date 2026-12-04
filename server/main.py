@@ -200,16 +200,13 @@ async def ask(body: AskRequest) -> Response:
             **SETTINGS
             ), timeout=5)
 
-        print(first_attempt)
         # print(type(first_attempt))
 
         if first_attempt.get('tool_calls'):
             messages.append(first_attempt)
             args = str(json.loads(first_attempt['tool_calls'][0]['function']['arguments'])['tool_id'])
-            print(type(args))
             messages.append({'role':'tool','tool_call_id':'call_123','content':'{"tool_id":"'+args+'"}'})
-            messages.append(lookup_tool(args))
-
+            messages.append(lookup_tool(int(args)))
 
         tokens = stream_message(system=system_prompt, messages=messages, temperature=0.2, top_p=0.9)
         try:
@@ -218,6 +215,7 @@ async def ask(body: AskRequest) -> Response:
             raise MalformedReplyError("The model returned an empty reply.")
 
     except Exception as err:
+        print(err)
         print("POST /api/ask failed:", type(err).__name__, err)
         status, message = to_http_error(err)
         raise HTTPException(status_code=status, detail=message)
