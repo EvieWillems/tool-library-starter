@@ -21,9 +21,8 @@ def tool_to_text(tool):
     string_out = ""
 
     for t in tool.keys():
-        if t != 'id':
-            string_out += t + ': '
-            string_out += str(tool[t]) + ', '
+        string_out += t + ': '
+        string_out += str(tool[t]) + ', '
 
     return string_out
 

@@ -17,6 +17,7 @@ import os
 
 from contextlib import asynccontextmanager
 from retrieval import build_store, retrieve
+from tool_request import LOOKUP_TOOL_DEFINITION,lookup_tool
 
 load_dotenv()
 
@@ -138,7 +139,9 @@ class AskResponse(BaseModel):
 
 SCHEMA_PROMPT = """You are the Neighbourhood Tool Library assistant. You answer questions about what tools
 are available in the library. You also guide people towards the tools they need for specific jobs.
-Do not return information directly from the tool database. Reply in a conversational tone.
+Do not return information directly from the tool database. Reply in a conversational tone, but be succinct.
+Make a tool call ONLY if the user requires information about loan periods or due dates.
+Tool IDs are for internal use only and should NEVER appear in answers to members.
 Let the user know about the following items if their function or availability is relevant:"""
 
 SETTINGS = {"temperature": 0, "top_p": 0.1}
@@ -189,6 +192,24 @@ async def ask(body: AskRequest) -> Response:
         system_prompt = build_system_prompt(request)
 
         messages=[{"role": "user", "content": body.question.strip()}]
+
+        first_attempt = await asyncio.wait_for(send_message(
+            messages=messages,
+            system=system_prompt,
+            tools=[LOOKUP_TOOL_DEFINITION],
+            **SETTINGS
+            ), timeout=5)
+
+        print(first_attempt)
+        # print(type(first_attempt))
+
+        if first_attempt.get('tool_calls'):
+            messages.append(first_attempt)
+            args = str(json.loads(first_attempt['tool_calls'][0]['function']['arguments'])['tool_id'])
+            print(type(args))
+            messages.append({'role':'tool','tool_call_id':'call_123','content':'{"tool_id":"'+args+'"}'})
+            messages.append(lookup_tool(args))
+
 
         tokens = stream_message(system=system_prompt, messages=messages, temperature=0.2, top_p=0.9)
         try:
